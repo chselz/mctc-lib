@@ -23,6 +23,7 @@ srcs += files(
   'cutoff.f90',
   'data.f90',
   'env.f90',
+  'geometry.f90',
   'io.f90',
   'ncoord.f90',
   'version.F90',

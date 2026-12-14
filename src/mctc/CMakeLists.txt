@@ -26,6 +26,7 @@ list(
   "${dir}/cutoff.f90"
   "${dir}/data.f90"
   "${dir}/env.f90"
+  "${dir}/geometry.f90"
   "${dir}/io.f90"
   "${dir}/ncoord.f90"
   "${dir}/version.F90"

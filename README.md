@@ -13,6 +13,7 @@ The library supports reading and writing of molecular structures in more than tw
 ## Features
 
 - **Unified structure representation**: A common [``structure_type``](https://grimme-lab.github.io/mctc-lib/type/structure_type.html) for handling molecular and periodic systems
+- **Molecular geometry**: Centers, inertia, principal axes, shape, distances and rigid transformations
 - **Multi-format I/O**: Read and write structures in 12+ geometry formats
 - **Element data**: Access to atomic/covalent/vdW radii and Pauling electronegativities
 - **Coordination numbers**: Multiple counting functions (exponential, error function, electronegativity-weighted)
@@ -43,6 +44,60 @@ program example
    if (allocated(error)) stop error%message
 end program
 ```
+
+
+## Molecular geometry
+
+`mctc_geometry` works directly on a `structure_type`. For example, to express a
+molecule in its principal frame and recover its original coordinates afterwards,
+use the columns of `axes` as the original directions of the principal axes.
+
+```f90
+program principal_frame
+   use mctc_env, only : wp, error_type
+   use mctc_io, only : structure_type, read_structure
+   use mctc_geometry, only : get_principal_axes, get_radius_of_gyration, &
+      & translate, rotate
+   implicit none
+   type(structure_type) :: mol
+   type(error_type), allocatable :: error
+   real(wp) :: axes(3, 3), moments(3), center(3)
+
+   call read_structure(mol, "input.xyz", error)
+   if (allocated(error)) then
+      print '(a)', error%message
+      error stop
+   end if
+   call get_principal_axes(mol, axes, moments, center=center)
+   call translate(mol, -center)
+   call rotate(mol, transpose(axes))
+   print *, "Principal moments (a.u.)", moments
+   print *, "Radius of gyration (Bohr)", get_radius_of_gyration(mol)
+   call rotate(mol, axes)
+   call translate(mol, center)
+end program principal_frame
+```
+
+For alignment alone, use `call align_to_principal_axes(mol)`. The axes form a
+right-handed frame ordered by increasing moment. Axis signs and directions
+within degenerate subspaces can vary.
+
+- `get_center_of_mass`, `get_inertia_tensor`, `get_principal_moments`,
+  `get_principal_axes`, `align_to_principal_axes` and `get_radius_of_gyration`
+  use the element masses, including D and T by symbol. Supply `masses=` with
+  one nonnegative mass per atom in electron masses to override them.
+- `get_center_of_geometry`, `is_linear` and `is_planar` give each atom equal
+  weight. The shape tests use the RMS distance to the best-fit line or plane
+  with an optional `tol=` in Bohr (default `1.0e-6_wp`).
+- `call get_bounding_box(mol, lower, upper)` returns the coordinate extrema.
+  `get_extent(mol)` returns the three side lengths.
+- `get_displacement(mol, i, j)` returns the position of atom i minus that of
+  atom j. `get_distance(mol, i, j)` returns its length. For all pairs, pass
+  a preallocated `(mol%nat, mol%nat)` array to `get_distance_matrix`.
+
+Distances are in Bohr. These operations use the Cartesian coordinates exactly
+as supplied, without wrapping or minimum-image corrections. Rigid transformations
+change only `mol%xyz` and leave any lattice vectors unchanged.
 
 
 ## Supported formats

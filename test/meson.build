@@ -18,6 +18,7 @@ tests = [
   'cutoff',
   'data',
   'dotfiles',
+  'geometry',
   'math',
   'ncoord',
   'read',
