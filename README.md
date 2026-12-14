@@ -85,7 +85,8 @@ within degenerate subspaces can vary.
 - `get_center_of_mass`, `get_inertia_tensor`, `get_principal_moments`,
   `get_principal_axes`, `align_to_principal_axes` and `get_radius_of_gyration`
   use the element masses, including D and T by symbol. Supply `masses=` with
-  one nonnegative mass per atom in electron masses to override them.
+  one nonnegative weight per atom in electron masses to replace them. A zero
+  weight leaves that atom out.
 - `get_center_of_geometry`, `is_linear` and `is_planar` give each atom equal
   weight. The shape tests use the RMS distance to the best-fit line or plane
   with an optional `tol=` in Bohr (default `1.0e-6_wp`).

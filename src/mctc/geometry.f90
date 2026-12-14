@@ -15,11 +15,7 @@
 !> Molecular geometry in atomic units.
 !>
 !> All operations use Cartesian coordinates as supplied, without periodic
-!> images. Transformations change only the coordinates. Optional per-atom
-!> masses must be nonnegative and are in electron masses. By default the
-!> element masses include D and T when identified by symbol. Empty structures
-!> have zero centers, sizes and moments. The same convention applies to
-!> mass-weighted properties if the total mass vanishes.
+!> images. Transformations change only the coordinates. 
 module mctc_geometry
    use mctc_data, only : get_atomic_mass
    use mctc_env, only : wp
@@ -60,7 +56,7 @@ pure function get_center_of_mass(mol, masses) result(center)
    !> Molecular structure
    type(structure_type), intent(in) :: mol
 
-   !> Optional per-atom masses
+   !> Optional nonnegative per-atom weights in place of the element masses
    real(wp), intent(in), optional :: masses(:)
 
    real(wp) :: center(3)
@@ -76,7 +72,7 @@ pure function get_inertia_tensor(mol, masses) result(tensor)
    !> Molecular structure
    type(structure_type), intent(in) :: mol
 
-   !> Optional per-atom masses
+   !> Optional nonnegative per-atom weights in place of the element masses
    real(wp), intent(in), optional :: masses(:)
 
    real(wp) :: tensor(3, 3), center(3)
@@ -92,7 +88,7 @@ pure function get_radius_of_gyration(mol, masses) result(radius)
    !> Molecular structure
    type(structure_type), intent(in) :: mol
 
-   !> Optional per-atom masses
+   !> Optional nonnegative per-atom weights in place of the element masses
    real(wp), intent(in), optional :: masses(:)
 
    real(wp) :: radius, center(3), tensor(3, 3), total
@@ -118,7 +114,7 @@ pure subroutine get_properties(mol, center, weighted, masses, tensor, total_mass
    !> Use atomic masses instead of unit weights
    logical, intent(in) :: weighted
 
-   !> Optional per-atom masses
+   !> Optional nonnegative per-atom weights in place of the element masses
    real(wp), intent(in), optional :: masses(:)
 
    !> Inertia tensor about the weighted center
@@ -129,6 +125,15 @@ pure subroutine get_properties(mol, center, weighted, masses, tensor, total_mass
 
    real(wp) :: species(mol%nid), weight, total, origin(3), offset(3), r(3)
    integer :: iat, isp
+
+   if (present(masses)) then
+      if (size(masses) /= mol%nat) then
+        error stop "Number of masses does not match number of atoms"
+      end if
+      if (.not.all(masses >= 0.0_wp)) then
+        error stop "Atomic masses must be nonnegative"
+      end if
+   end if
 
    species = 1.0_wp
    if (weighted .and. .not.present(masses)) then
@@ -187,7 +192,7 @@ pure function get_principal_moments(mol, masses) result(moments)
    !> Molecular structure
    type(structure_type), intent(in) :: mol
 
-   !> Optional per-atom masses
+   !> Optional nonnegative per-atom weights in place of the element masses
    real(wp), intent(in), optional :: masses(:)
 
    real(wp) :: moments(3), axes(3, 3)
@@ -210,7 +215,7 @@ pure subroutine get_principal_axes(mol, axes, moments, masses, center)
    !> Principal moments of inertia
    real(wp), intent(out), optional :: moments(3)
 
-   !> Optional per-atom masses
+   !> Optional nonnegative per-atom weights in place of the element masses
    real(wp), intent(in), optional :: masses(:)
 
    !> Center of mass in the original frame
@@ -334,7 +339,7 @@ pure subroutine align_to_principal_axes(mol, masses)
    !> Molecular structure
    type(structure_type), intent(inout) :: mol
 
-   !> Optional per-atom masses
+   !> Optional nonnegative per-atom weights in place of the element masses
    real(wp), intent(in), optional :: masses(:)
 
    real(wp) :: axes(3, 3), center(3)
@@ -501,6 +506,10 @@ subroutine get_distance_matrix(mol, distances)
 
    integer :: iat, jat
    real(wp) :: distance
+
+   if (any(shape(distances) /= mol%nat)) then
+     error stop "Distance matrix must be of shape (nat, nat)"
+   end if
 
    !$omp parallel do default(none) schedule(static, 1) if(mol%nat > 256) &
    !$omp& shared(mol, distances) private(iat, jat, distance)
